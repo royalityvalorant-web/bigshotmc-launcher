@@ -12,13 +12,16 @@ use std::{
 use tauri::{AppHandle, Emitter, Manager, State};
 
 // ===== BURAYI KENDİNE GÖRE DEĞİŞTİR =====
-const SERVER: &str = "bigshotmc.com"; // oyun sunucusu adresi
+const SERVER: &str = "play.bigshotmc.net"; // oyun sunucusu adresi
+// Hesap sistemi (kayıt/giriş). API hazır olana kadar false: oyuncu sadece nick yazıp oynar.
+// API hazır olunca true yap; sözleşme için API_SPEC.md'ye bak.
+const ACCOUNTS: bool = false;
 const API_BASE: &str = "https://api.nta.llc"; // kayıt/giriş API'si (HTTPS zorunlu)
-const SITE: &str = "bigshotmc.com"; // Discord'da ikinci satırda görünür
+const SITE: &str = "bigshotmc.net"; // Discord'da ikinci satırda görünür
 const PLAYING_TEXT: &str = "BigShotMC Sunucusunda oynuyor!"; // Discord'da üçüncü satır
 // Discord Developer Portal'dan oluşturduğun uygulamanın "Application ID" değeri.
 // Boş bırakırsan Discord durumu kapalı olur. Rehber: README.md → "Discord durumu"
-const DISCORD_APP_ID: &str = "1581354569705984184";
+const DISCORD_APP_ID: &str = "";
 // Haberler: GitHub'daki news.json dosyasından okunur.
 const NEWS_URL: &str = "https://raw.githubusercontent.com/royalityvalorant-web/bigshotmc-launcher/main/news.json";
 // =========================================
@@ -40,6 +43,7 @@ fn dirs(app: &AppHandle) -> Result<Dirs, String> {
 struct Status {
     ready: bool,
     server: &'static str,
+    accounts: bool,
 }
 
 #[derive(Serialize)]
@@ -50,7 +54,7 @@ struct User {
 #[tauri::command]
 async fn status(app: AppHandle) -> Result<Status, String> {
     let d = dirs(&app)?;
-    Ok(Status { ready: core::is_ready(&d).await, server: SERVER })
+    Ok(Status { ready: core::is_ready(&d).await, server: SERVER, accounts: ACCOUNTS })
 }
 
 // ---------- hesap ----------
@@ -99,12 +103,20 @@ async fn setup(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-async fn play(app: AppHandle, rpc: State<'_, Rpc>, opts: LaunchOpts) -> Result<(), String> {
+async fn play(app: AppHandle, rpc: State<'_, Rpc>, name: Option<String>, opts: LaunchOpts) -> Result<(), String> {
     let d = dirs(&app)?;
-    // 1) API'ye "bu kullanıcı giriyor" de; reddederse oyun açılmaz. Oyuncu adı hesaptan gelir.
-    let s = core::auth::announce_launch(API_BASE, &d, SERVER).await.map_err(|e| e.to_string())?;
-    // 2) Oyunu başlat.
-    let mut child = core::play(&d, &s.username, SERVER, &opts).map_err(|e| format!("{e:#}"))?;
+    // Hesap sistemi açıksa: API'ye "bu kullanıcı giriyor" de, reddederse oyun açılmaz, oyuncu adı hesaptan gelir.
+    // Kapalıysa: oyuncunun yazdığı nick kullanılır.
+    let player = if ACCOUNTS {
+        core::auth::announce_launch(API_BASE, &d, SERVER).await.map_err(|e| e.to_string())?.username
+    } else {
+        let n = name.unwrap_or_default().trim().to_string();
+        if !core::valid_name(&n) {
+            return Err("Oyuncu adı 3-16 karakter olmalı (harf, rakam, _)".into());
+        }
+        n
+    };
+    let mut child = core::play(&d, &player, SERVER, &opts).map_err(|e| format!("{e:#}"))?;
     let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|t| t.as_secs() as i64).unwrap_or(0);
     rpc.set(Presence::Playing(now));
     // 3) Oyun kapanana kadar izle: Discord durumunu sıfırla, arayüze haber ver.

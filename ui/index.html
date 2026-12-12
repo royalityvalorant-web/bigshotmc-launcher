@@ -131,7 +131,9 @@
     </div>
     <div>
       <div class="card">
-        <div class="acct"><div class="av" id="av">?</div><div class="n"><b id="uname">—</b><small>Oyuncu adın hesabından gelir</small></div><button class="btn" id="logout">Çıkış</button></div>
+        <div id="nickbox" hidden><label class="l" for="nick">Oyuncu adı</label>
+          <input id="nick" type="text" maxlength="16" placeholder="örn. BigShotOyuncu" autocomplete="off" spellcheck="false"></div>
+        <div class="acct" id="acctbox" hidden><div class="av" id="av">?</div><div class="n"><b id="uname">—</b><small>Oyuncu adın hesabından gelir</small></div><button class="btn" id="logout">Çıkış</button></div>
         <button class="play" id="go" disabled>YÜKLENİYOR…</button>
         <div class="bar" id="bar"><i id="fill"></i></div>
         <div class="msg" id="msg"></div>
@@ -166,7 +168,7 @@
     <div class="row"><div class="t"><b>Oyun konsolunu göster</b><p>Normalde gizli. Oyun açılmıyorsa hatayı görmek için aç.</p></div><label class="sw"><input type="checkbox" id="sc" aria-label="Oyun konsolunu göster"><span></span></label></div>
   </div>
 
-  <div class="card"><h3>Hesap</h3>
+  <div class="card" id="acctcard" hidden><h3>Hesap</h3>
     <div class="row"><div class="t"><b id="uname2">—</b><p>Oyuna bu hesabın adıyla girersin.</p></div><button class="btn" id="logout2">Çıkış yap</button></div>
   </div>
 
@@ -221,7 +223,8 @@ const LABEL = {client:'Rust Edition indiriliyor', minecraft:'Oyun kütüphaneler
 const PROFILES = [['Düşük',6],['Dengeli',12],['Yüksek',20],['Ultra',32]];
 const DEF = { rd:12, res:'1280x720', fs:false, aj:true, cl:false, dc:true, sc:false };
 const LEGAL_KEY = 'bs.legal.v1';
-let S = { ...DEF }, ready = false, busy = false, playing = false, server = '', user = null;
+let S = { ...DEF }, ready = false, busy = false, playing = false, server = '', user = null, accounts = false;
+try { $('nick').value = localStorage.getItem('nick') || ''; } catch {}
 try { S = { ...DEF, ...JSON.parse(localStorage.getItem('bs.settings') || '{}') }; } catch {}
 
 /* ---------- bağlantılar (sadece izinli adresler) ---------- */
@@ -262,7 +265,7 @@ $('repair').onclick = async e => {
 const legalOk = () => { try { return localStorage.getItem(LEGAL_KEY) === '1'; } catch { return false; } };
 function syncLegal(){ $('lok').disabled = !($('l1').checked && $('l2').checked); }
 $('l1').onchange = $('l2').onchange = syncLegal;
-$('lok').onclick = () => { try { localStorage.setItem(LEGAL_KEY, '1'); } catch {} $('legal').classList.remove('on'); bootAuth(); };
+$('lok').onclick = () => { try { localStorage.setItem(LEGAL_KEY, '1'); } catch {} $('legal').classList.remove('on'); if (accounts) bootAuth(); };
 
 /* ---------- hesap: giriş / kayıt ---------- */
 let mode = 'login';
@@ -334,11 +337,16 @@ go.addEventListener('click', async () => {
     try { await invoke('setup'); msg.textContent = 'Kurulum tamam. İyi oyunlar!'; setReady(true); } catch (e) { setErr(String(e)); setReady(false); }
     setBusy(false); return;
   }
-  if (!user) { showAuth(); return; }
+  if (accounts && !user) { showAuth(); return; }
+  const nick = $('nick').value.trim();
+  if (!accounts) {
+    try { localStorage.setItem('nick', nick); } catch {}
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(nick)) { setErr('Oyuncu adı 3-16 karakter olmalı (harf, rakam, _).'); $('nick').focus(); return; }
+  }
   const [w, h] = S.res.split('x').map(Number);
   go.disabled = true; go.textContent = 'DOĞRULANIYOR…';
   try {
-    await invoke('play', { opts: { fullscreen: S.fs, renderDistance: S.rd, width: w, height: h, autoJoin: S.aj, showConsole: S.sc } });
+    await invoke('play', { name: accounts ? null : nick, opts: { fullscreen: S.fs, renderDistance: S.rd, width: w, height: h, autoJoin: S.aj, showConsole: S.sc } });
     playing = true; setReady(ready);
     msg.textContent = S.aj ? `${server} sunucusuna bağlanılıyor…` : 'Oyun açılıyor…';
     if (S.cl) setTimeout(() => invoke('minimize').catch(()=>{}), 1500);
@@ -360,11 +368,12 @@ async function loadNews(){
 }
 
 (async () => {
-  try { const st = await invoke('status'); server = st.server; setReady(st.ready); } catch (e) { setErr(String(e)); setReady(false); }
+  try { const st = await invoke('status'); server = st.server; accounts = !!st.accounts; setReady(st.ready); } catch (e) { setErr(String(e)); setReady(false); }
   try { const a = await invoke('about'); $('ver').textContent = 'v' + a.version; $('path').textContent = a.path; } catch {}
   invoke('rpc_enable', { on: S.dc }).catch(()=>{});
   refreshServer(); setInterval(refreshServer, 30000); loadNews();
-  if (!legalOk()) $('legal').classList.add('on'); else bootAuth();
+  $('nickbox').hidden = accounts; $('acctbox').hidden = !accounts; $('acctcard').hidden = !accounts;
+  if (!legalOk()) $('legal').classList.add('on'); else if (accounts) bootAuth();
 })();
 </script>
 </body>

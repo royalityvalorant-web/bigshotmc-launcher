@@ -12,6 +12,8 @@ Ayrı bir Horizon launcher'ı kurulmaz; bu launcher gerekeni kendi klasörüne i
 `DISCORD_APP_ID` (aşağıya bak), `NEWS_URL` (haberler).
 
 ## Hesap sistemi (kayıt / giriş)
+**Şu an kapalı** (`main.rs` içinde `const ACCOUNTS: bool = false;`): oyuncu sadece nick yazıp oynar. API hazır olunca `true` yap.
+
 Launcher açılışta giriş/kayıt ekranı gösterir ve `API_BASE` ile JSON konuşur. Sözleşme: **API_SPEC.md**.
 Oyuncu adı hesaptan gelir (elle girilemez). OYNA'ya basınca API'ye bildirim gider; API reddederse oyun açılmaz.
 Sunucu da oyuncu girerken API'den doğrulama yapmalı (API_SPEC.md madde 6), yoksa launcher'sız girişi engelleyemezsin.
