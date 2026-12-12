@@ -329,17 +329,46 @@ pub fn server_jar(d: &Dirs) -> PathBuf {
     d.mc.join("versions").join(MC_VERSION).join("server.jar")
 }
 
+/// Horizon'un kabul ettiği 26.3.json hash'leri: önce sabitlenen, sonra kabul edilenler.
+fn pinned_manifest_hashes(d: &Dirs) -> Vec<String> {
+    let Ok(text) = fs::read_to_string(d.game.join("research-lock.json")) else { return vec![] };
+    let Ok(j) = serde_json::from_str::<Value>(&text) else { return vec![] };
+    let m = &j["minecraft"];
+    let mut out: Vec<String> = m["manifest_sha1"].as_str().map(str::to_string).into_iter().collect();
+    out.extend(m["accepted_manifest_sha1"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(str::to_string)));
+    out
+}
+
 pub async fn fetch_minecraft(d: &Dirs, r: &Report) -> Result<Value> {
     let c = http()?;
     rep(r, "minecraft", 0, 0, "Oyun dosyaları listesi alınıyor…");
-    let manifest = get_json(&c, "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json").await?;
-    let vurl = manifest["versions"]
-        .as_array()
-        .and_then(|v| v.iter().find(|x| x["id"] == MC_VERSION))
-        .and_then(|x| x["url"].as_str())
-        .ok_or_else(|| anyhow!("Mojang listesinde {MC_VERSION} yok"))?
-        .to_string();
-    let vtext = c.get(&vurl).send().await?.error_for_status()?.text().await?;
+    // Horizon belirli bir 26.3.json'a sabitlenmiş (research-lock.json). Mojang dosyayı sonradan
+    // yeniden yayınladıysa güncel dosya tutmaz; sabitlenen eski paket hash ile hâlâ indirilebilir.
+    let mut vtext = None;
+    for sha in pinned_manifest_hashes(d) {
+        let url = format!("https://piston-meta.mojang.com/v1/packages/{sha}/{MC_VERSION}.json");
+        let Ok(resp) = c.get(&url).send().await else { continue };
+        let Ok(resp) = resp.error_for_status() else { continue };
+        let Ok(bytes) = resp.bytes().await else { continue };
+        if format!("{:x}", Sha1::digest(&bytes)).eq_ignore_ascii_case(&sha) {
+            vtext = Some(String::from_utf8(bytes.to_vec())?);
+            break;
+        }
+    }
+    let vtext = match vtext {
+        Some(t) => t,
+        None => {
+            // research-lock.json yoksa ya da paket inmediyse Mojang'ın güncel listesine düş.
+            let manifest = get_json(&c, "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json").await?;
+            let vurl = manifest["versions"]
+                .as_array()
+                .and_then(|v| v.iter().find(|x| x["id"] == MC_VERSION))
+                .and_then(|x| x["url"].as_str())
+                .ok_or_else(|| anyhow!("Mojang listesinde {MC_VERSION} yok"))?
+                .to_string();
+            c.get(&vurl).send().await?.error_for_status()?.text().await?
+        }
+    };
     let v: Value = serde_json::from_str(&vtext)?;
     let vdir = d.mc.join("versions").join(MC_VERSION);
     fs::create_dir_all(&vdir)?;
