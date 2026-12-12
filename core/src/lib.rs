@@ -3,7 +3,7 @@
 
 use anyhow::{anyhow, bail, Context, Result};
 use futures_util::{stream, StreamExt};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha1::{Digest, Sha1};
 use sha2::Sha256;
@@ -512,7 +512,18 @@ pub fn valid_name(n: &str) -> bool {
     (3..=16).contains(&n.len()) && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-pub fn play(d: &Dirs, name: &str, server: &str, fullscreen: bool) -> Result<()> {
+/// Arayüzdeki ayarlar; oyuncunun seçtiği değerler `horizon-client` seçeneklerine çevrilir.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LaunchOpts {
+    pub fullscreen: bool,
+    pub render_distance: u32,
+    pub width: u32,
+    pub height: u32,
+    pub auto_join: bool,
+}
+
+pub fn play(d: &Dirs, name: &str, server: &str, o: &LaunchOpts) -> Result<()> {
     if !valid_name(name) { bail!("Kullanıcı adı 3-16 karakter olmalı (harf, rakam, _)"); }
     fs::create_dir_all(&d.instance)?;
     let mut cmd = std::process::Command::new(d.game.join(exe("horizon-client")));
@@ -520,11 +531,29 @@ pub fn play(d: &Dirs, name: &str, server: &str, fullscreen: bool) -> Result<()> 
         .arg("--resources").arg(d.resources())
         .arg("--game-dir").arg(&d.instance)
         .arg("--name").arg(name)
-        .arg("--server").arg(server)
+        .arg("--render-distance").arg(o.render_distance.clamp(2, 32).to_string())
         .stdout(Stdio::null()).stderr(Stdio::null());
-    if fullscreen { cmd.arg("--fullscreen"); }
+    if (640..=7680).contains(&o.width) && (360..=4320).contains(&o.height) {
+        cmd.arg("--width").arg(o.width.to_string()).arg("--height").arg(o.height.to_string());
+    }
+    if o.auto_join { cmd.arg("--server").arg(server); }
+    if o.fullscreen { cmd.arg("--fullscreen"); }
     cmd.spawn().context("horizon-client başlatılamadı")?;
     Ok(())
+}
+
+/// Oyunu yeniden hazırlatır: hazırlanmış kaynakları ve sürüm işaretini siler, sonraki KUR hepsini baştan yapar.
+/// Dünyalara ve oyuncu ayarlarına (instance klasörü) dokunmaz.
+pub fn repair(d: &Dirs) -> Result<()> {
+    let _ = fs::remove_file(d.game.join(".bigshot-tag"));
+    let local = d.game.join(".local");
+    if local.exists() { fs::remove_dir_all(local)?; }
+    Ok(())
+}
+
+/// Haber listesi gibi küçük JSON dosyalarını indirir.
+pub async fn fetch_json(url: &str) -> Result<Value> {
+    get_json(&http()?, url).await
 }
 
 // ---------- Sunucu durumu ----------

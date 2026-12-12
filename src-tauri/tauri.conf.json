@@ -1,13 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "BigShotMC Launcher",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "net.bigshotmc.launcher",
   "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true,
     "windows": [
-      { "title": "BigShotMC Launcher", "width": 1000, "height": 620, "resizable": false, "center": true }
+      { "title": "BigShotMC Launcher", "width": 1080, "height": 680, "resizable": false, "center": true }
     ],
     "security": { "csp": null }
   },
