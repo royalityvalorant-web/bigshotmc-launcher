@@ -6,7 +6,7 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager};
 
 // ===== BURAYI KENDİ SUNUCUNA GÖRE DEĞİŞTİR =====
-const SERVER: &str = "play.bigshotmc.net"; // sunucu adresi (IP veya alan adı[:port])
+const SERVER: &str = "bigshotmc.com"; // sunucu adresi (IP veya alan adı[:port])
 // ===============================================
 
 fn dirs(app: &AppHandle) -> Result<Dirs, String> {
