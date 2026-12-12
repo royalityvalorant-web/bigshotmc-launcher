@@ -1,6 +1,8 @@
 //! BigShotMC Launcher çekirdeği: Horizon (Rust Edition) kurulumu, Mojang dosyaları,
 //! Java çalışma zamanı, hazırlık adımı ve oyunu başlatma. Arayüzden bağımsızdır.
 
+pub mod auth;
+
 use anyhow::{anyhow, bail, Context, Result};
 use futures_util::{stream, StreamExt};
 use serde::{Deserialize, Serialize};
@@ -521,9 +523,16 @@ pub struct LaunchOpts {
     pub width: u32,
     pub height: u32,
     pub auto_join: bool,
+    /// true ise Horizon'un konsol penceresi görünür (hata ayıklama için).
+    #[serde(default)]
+    pub show_console: bool,
 }
 
-pub fn play(d: &Dirs, name: &str, server: &str, o: &LaunchOpts) -> Result<()> {
+fn log_path(d: &Dirs) -> PathBuf { d.instance.join("horizon.log") }
+
+/// Oyunu başlatır ve çalışan süreci döndürür (çağıran bekleyip çıkışı izleyebilir).
+/// Konsol penceresi gizlenir, çıktı `instance/horizon.log` dosyasına yazılır.
+pub fn play(d: &Dirs, name: &str, server: &str, o: &LaunchOpts) -> Result<std::process::Child> {
     if !valid_name(name) { bail!("Kullanıcı adı 3-16 karakter olmalı (harf, rakam, _)"); }
     fs::create_dir_all(&d.instance)?;
     let mut cmd = std::process::Command::new(d.game.join(exe("horizon-client")));
@@ -531,15 +540,32 @@ pub fn play(d: &Dirs, name: &str, server: &str, o: &LaunchOpts) -> Result<()> {
         .arg("--resources").arg(d.resources())
         .arg("--game-dir").arg(&d.instance)
         .arg("--name").arg(name)
-        .arg("--render-distance").arg(o.render_distance.clamp(2, 32).to_string())
-        .stdout(Stdio::null()).stderr(Stdio::null());
+        .arg("--render-distance").arg(o.render_distance.clamp(2, 32).to_string());
     if (640..=7680).contains(&o.width) && (360..=4320).contains(&o.height) {
         cmd.arg("--width").arg(o.width.to_string()).arg("--height").arg(o.height.to_string());
     }
     if o.auto_join { cmd.arg("--server").arg(server); }
     if o.fullscreen { cmd.arg("--fullscreen"); }
-    cmd.spawn().context("horizon-client başlatılamadı")?;
-    Ok(())
+    if o.show_console {
+        // Konsol açık: Windows'ta Horizon kendi konsolunu açar, çıktıyı orada görürsün.
+        cmd.stdin(Stdio::null());
+    } else {
+        let log = fs::File::create(log_path(d))?;
+        cmd.stdin(Stdio::null()).stdout(Stdio::from(log.try_clone()?)).stderr(Stdio::from(log));
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+    }
+    cmd.spawn().context("horizon-client başlatılamadı")
+}
+
+/// Oyun log'unun son satırları (oyun beklenmedik kapanınca kullanıcıya gösterilir).
+pub fn log_tail(d: &Dirs, lines: usize) -> String {
+    let t = fs::read_to_string(log_path(d)).unwrap_or_default();
+    let v: Vec<&str> = t.lines().collect();
+    v[v.len().saturating_sub(lines)..].join("\n")
 }
 
 /// Oyunu yeniden hazırlatır: hazırlanmış kaynakları ve sürüm işaretini siler, sonraki KUR hepsini baştan yapar.

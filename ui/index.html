@@ -87,6 +87,28 @@
   .toast{position:fixed;right:26px;bottom:22px;padding:10px 16px;border-radius:12px;background:rgba(61,0,110,.95);border:1px solid var(--neon);font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
   .toast.on{opacity:1;transform:none}
   .path{font-size:12px;color:var(--muted);user-select:text;word-break:break-all}
+
+  /* ---------- katmanlar: yasal + giriş ---------- */
+  .layer{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:24px;background:radial-gradient(900px 560px at 50% 40%,rgba(255,0,255,.2),transparent 65%),rgba(14,0,26,.99)}
+  .layer.on{display:grid}
+  .box{width:min(520px,100%);max-height:calc(100vh - 48px);overflow:auto;padding:22px 26px;border-radius:20px;background:linear-gradient(160deg,rgba(61,0,110,.85),rgba(29,5,56,.95));border:1px solid var(--line);box-shadow:0 0 60px rgba(179,0,255,.3)}
+  .box h2{font-size:22px} .box .logo{display:block;width:46px;margin:0 auto 6px;filter:drop-shadow(0 0 16px rgba(255,0,255,.6))}
+  .box p.s{color:var(--muted);font-size:13px;line-height:1.5;margin:10px 0}
+  .box a,.lnk{color:#ff7bff;text-decoration:underline;cursor:pointer;background:none;border:0;font:inherit;padding:0}
+  .chk{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:13.5px;line-height:1.4;cursor:pointer}
+  .chk input{margin-top:3px;width:17px;height:17px;accent-color:var(--neon);flex:none}
+  .tabs2{display:flex;gap:6px;margin:10px 0 4px}
+  .tabs2 button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--muted);font:700 14px inherit;font-family:inherit;cursor:pointer}
+  .tabs2 button[aria-selected=true]{background:linear-gradient(180deg,#ff3dff,#b300ff);color:#fff;border-color:transparent}
+  .field{margin-top:9px} .field input{margin-top:6px;font-size:15px;padding:11px 13px}
+  input[type=password],input[type=email]{width:100%;margin-top:6px;padding:11px 13px;font-size:15px;color:var(--text);background:rgba(0,0,0,.35);border:1.5px solid rgba(255,0,255,.3);border-radius:12px;outline:none}
+  input[type=password]:focus-visible,input[type=email]:focus-visible{border-color:var(--neon);box-shadow:0 0 0 3px rgba(255,0,255,.25)}
+  .box button.play{margin-top:14px;font-size:17px;padding:13px}
+  .err{color:var(--bad);font-size:13px;min-height:18px;margin-top:10px;user-select:text;white-space:pre-wrap}
+  .acct{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+  .av{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:900;font-size:18px;background:linear-gradient(180deg,#ff3dff,#b300ff);flex:none}
+  .acct .n{flex:1;min-width:0} .acct .n b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .acct .n small{color:var(--muted);font-size:12px}
+  .fine{color:var(--muted);font-size:11px;line-height:1.45;margin-top:4px;opacity:.85}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -109,13 +131,13 @@
     </div>
     <div>
       <div class="card">
-        <label class="l" for="nick">Oyuncu adı</label>
-        <input id="nick" type="text" maxlength="16" placeholder="örn. BigShotOyuncu" autocomplete="off" spellcheck="false">
+        <div class="acct"><div class="av" id="av">?</div><div class="n"><b id="uname">—</b><small>Oyuncu adın hesabından gelir</small></div><button class="btn" id="logout">Çıkış</button></div>
         <button class="play" id="go" disabled>YÜKLENİYOR…</button>
         <div class="bar" id="bar"><i id="fill"></i></div>
         <div class="msg" id="msg"></div>
       </div>
       <div class="card"><h3>Haberler</h3><div class="news" id="news"></div></div>
+      <p class="fine">Resmi bir Minecraft ürünü değildir. Mojang veya Microsoft tarafından onaylanmamıştır ve onlarla bağlantılı değildir.</p>
     </div>
   </div>
 </section>
@@ -139,7 +161,13 @@
 
   <div class="card"><h3>Oyun</h3>
     <div class="row"><div class="t"><b>Sunucuya otomatik bağlan</b><p>Kapalıysa oyun ana menüde açılır.</p></div><label class="sw"><input type="checkbox" id="aj" aria-label="Sunucuya otomatik bağlan"><span></span></label></div>
-    <div class="row"><div class="t"><b>Oyun açılınca launcher'ı kapat</b><p>Bellek ve işlemci kazandırır.</p></div><label class="sw"><input type="checkbox" id="cl" aria-label="Oyun açılınca launcher'ı kapat"><span></span></label></div>
+    <div class="row"><div class="t"><b>Oyun açılınca launcher'ı küçült</b><p>Launcher açık kalır (Discord durumu ve oyun takibi için), sadece görev çubuğuna iner.</p></div><label class="sw"><input type="checkbox" id="cl" aria-label="Oyun açılınca launcher'ı küçült"><span></span></label></div>
+    <div class="row"><div class="t"><b>Discord durumunu göster</b><p>"BigShotMC Sunucusunda oynuyor" ve geçen süre Discord profilinde görünür.</p></div><label class="sw"><input type="checkbox" id="dc" aria-label="Discord durumunu göster"><span></span></label></div>
+    <div class="row"><div class="t"><b>Oyun konsolunu göster</b><p>Normalde gizli. Oyun açılmıyorsa hatayı görmek için aç.</p></div><label class="sw"><input type="checkbox" id="sc" aria-label="Oyun konsolunu göster"><span></span></label></div>
+  </div>
+
+  <div class="card"><h3>Hesap</h3>
+    <div class="row"><div class="t"><b id="uname2">—</b><p>Oyuna bu hesabın adıyla girersin.</p></div><button class="btn" id="logout2">Çıkış yap</button></div>
   </div>
 
   <div class="card"><h3>Bakım</h3>
@@ -147,8 +175,43 @@
     <div class="row"><div class="t"><b>Oyunu yeniden hazırla</b><p>Oyun açılmıyorsa ya da dosyalar bozulduysa dene. Dünyalarına dokunmaz, ana sayfada KUR'a basman gerekir.</p></div><button class="btn danger" id="repair">Yeniden hazırla</button></div>
     <div class="row"><div class="t"><b>Launcher verisi</b><p class="path" id="path"></p></div></div>
   </div>
+
+  <div class="card"><h3>Yasal</h3>
+    <p class="fine" style="font-size:12.5px;margin:0 0 10px">BigShotMC Launcher resmi bir Minecraft ürünü DEĞİLDİR. Mojang veya Microsoft tarafından onaylanmamıştır ve onlarla bağlantılı değildir. Minecraft, Mojang Synergies AB'nin ticari markasıdır; kodu ve içeriği Mojang ile Microsoft'a aittir.</p>
+    <p class="fine" style="font-size:12.5px;margin:0 0 10px">Oyun motoru Horizon, GNU LGPL-3.0 ile lisanslı bağımsız bir hayran projesidir ve değiştirilmeden, kendi sitesinden indirilir. Minecraft'ın kod, doku ve seslerini içermez; bunlar Mojang'ın sunucularından indirilir.</p>
+    <div class="seg"><button data-link="https://www.minecraft.net/en-us/eula">Minecraft EULA</button><button data-link="https://www.minecraft.net/en-us/usage-guidelines">Kullanım Yönergeleri</button><button data-link="https://github.com/horizon-rust/horizon">Horizon (kaynak kod)</button><button data-link="https://www.gnu.org/licenses/lgpl-3.0.html">LGPL-3.0</button></div>
+  </div>
 </section>
 <div class="toast" id="toast" role="status"></div>
+
+
+<div class="layer" id="legal" role="dialog" aria-modal="true" aria-labelledby="lt">
+  <div class="box">
+    <img class="logo" src="logo.png" alt="">
+    <h2 id="lt" style="text-align:center">Başlamadan önce</h2>
+    <p class="s"><b>BigShotMC Launcher resmi bir Minecraft ürünü değildir.</b> Mojang veya Microsoft tarafından onaylanmamıştır ve onlarla bağlantılı değildir. Minecraft, Mojang Synergies AB'nin ticari markasıdır.</p>
+    <p class="s">Oyun motoru <b>Horizon</b> bağımsız bir hayran projesidir (LGPL-3.0). Minecraft'ın kod, doku ve seslerini içermez; bunlar Mojang'ın kendi sunucularından indirilir ve <b>senin Minecraft: Java Edition kopyandan</b> hazırlanır.</p>
+    <label class="chk"><input type="checkbox" id="l1"><span>Minecraft: Java Edition'ın yasal bir kopyasına sahibim.</span></label>
+    <label class="chk"><input type="checkbox" id="l2"><span>Minecraft <a data-link="https://www.minecraft.net/en-us/eula">EULA</a>'sını ve <a data-link="https://www.minecraft.net/en-us/usage-guidelines">Kullanım Yönergeleri</a>'ni okudum, kabul ediyorum.</span></label>
+    <button class="play" id="lok" disabled>KABUL EDİYORUM</button>
+  </div>
+</div>
+
+<div class="layer" id="auth" role="dialog" aria-modal="true" aria-labelledby="at">
+  <div class="box">
+    <img class="logo" src="logo.png" alt="">
+    <h2 id="at" style="text-align:center">BigShotMC hesabı</h2>
+    <div class="tabs2" role="tablist"><button role="tab" id="tl" aria-selected="true">Giriş yap</button><button role="tab" id="tr" aria-selected="false">Kayıt ol</button></div>
+    <div class="field"><label class="l" for="au">Kullanıcı adı</label><input id="au" type="text" maxlength="16" autocomplete="username" spellcheck="false" placeholder="3-16 karakter, harf/rakam/_"></div>
+    <div class="field" id="fe" hidden><label class="l" for="ae">E-posta</label><input id="ae" type="email" autocomplete="email" placeholder="ornek@mail.com"></div>
+    <div class="field"><label class="l" for="ap">Şifre</label><input id="ap" type="password" autocomplete="current-password" placeholder="en az 8 karakter"></div>
+    <div class="field" id="fp2" hidden><label class="l" for="ap2">Şifre (tekrar)</label><input id="ap2" type="password" autocomplete="new-password"></div>
+    <div class="err" id="aerr" role="alert"></div>
+    <button class="play" id="asub">GİRİŞ YAP</button>
+    <button class="btn" id="retry" hidden style="margin-top:10px;width:100%">Bağlantıyı yeniden dene</button>
+    <p class="fine" style="margin-top:12px">Şifren sadece güvenli (HTTPS) bağlantıyla hesap sunucusuna gönderilir, bu bilgisayarda saklanmaz.</p>
+  </div>
+</div>
 
 <script>
 const { invoke } = window.__TAURI__.core, { listen } = window.__TAURI__.event;
@@ -156,9 +219,16 @@ const $ = id => document.getElementById(id);
 const STEPS = ['client','minecraft','assets','java','prepare'];
 const LABEL = {client:'Rust Edition indiriliyor', minecraft:'Oyun kütüphaneleri', assets:'Sesler ve dokular', java:'Java hazırlanıyor', prepare:'Oyun Rust Edition için hazırlanıyor'};
 const PROFILES = [['Düşük',6],['Dengeli',12],['Yüksek',20],['Ultra',32]];
-const DEF = { rd:12, res:'1280x720', fs:false, aj:true, cl:false };
-let S = { ...DEF }, ready = false, busy = false, server = '';
-try { S = { ...DEF, ...JSON.parse(localStorage.getItem('bs.settings') || '{}') }; $('nick').value = localStorage.getItem('nick') || ''; } catch {}
+const DEF = { rd:12, res:'1280x720', fs:false, aj:true, cl:false, dc:true, sc:false };
+const LEGAL_KEY = 'bs.legal.v1';
+let S = { ...DEF }, ready = false, busy = false, playing = false, server = '', user = null;
+try { S = { ...DEF, ...JSON.parse(localStorage.getItem('bs.settings') || '{}') }; } catch {}
+
+/* ---------- bağlantılar (sadece izinli adresler) ---------- */
+document.addEventListener('click', e => {
+  const l = e.target.closest('[data-link]'); if (!l) return; e.preventDefault();
+  invoke('open_url', { url: l.dataset.link }).catch(() => {});
+});
 
 /* ---------- sekmeler ---------- */
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
@@ -171,14 +241,14 @@ let tt; function toast(t){ const el=$('toast'); el.textContent=t; el.classList.a
 function save(){ try { localStorage.setItem('bs.settings', JSON.stringify(S)); } catch {} toast('Kaydedildi'); }
 function drawProfiles(){
   $('profiles').innerHTML = '';
-  PROFILES.forEach(([n,v]) => { const b = document.createElement('button'); b.textContent = n; b.title = v + " chunk"; b.setAttribute('aria-pressed', S.rd === v);
+  PROFILES.forEach(([n,v]) => { const b = document.createElement('button'); b.textContent = n; b.title = v + ' chunk'; b.setAttribute('aria-pressed', S.rd === v);
     b.onclick = () => { S.rd = v; $('rd').value = v; $('rdv').textContent = v + ' chunk'; drawProfiles(); save(); }; $('profiles').appendChild(b); });
 }
 $('rd').value = S.rd; $('rdv').textContent = S.rd + ' chunk'; drawProfiles();
 $('rd').addEventListener('input', e => { S.rd = +e.target.value; $('rdv').textContent = S.rd + ' chunk'; drawProfiles(); });
 $('rd').addEventListener('change', save);
 $('res').value = S.res; $('res').onchange = e => { S.res = e.target.value; save(); };
-[['fs','fs'],['aj','aj'],['cl','cl']].forEach(([id,k]) => { $(id).checked = !!S[k]; $(id).onchange = e => { S[k] = e.target.checked; save(); }; });
+['fs','aj','cl','dc','sc'].forEach(k => { $(k).checked = !!S[k]; $(k).onchange = e => { S[k] = e.target.checked; save(); if (k === 'dc') invoke('rpc_enable', { on: S.dc }).catch(()=>{}); }; });
 $('open').onclick = () => invoke('open_folder').catch(e => toast(String(e)));
 let armed = 0;
 $('repair').onclick = async e => {
@@ -188,11 +258,61 @@ $('repair').onclick = async e => {
   try { await invoke('repair'); setReady(false); toast('Hazır. Ana sayfada KUR\'a bas'); } catch (er) { toast(String(er)); }
 };
 
+/* ---------- yasal onay ---------- */
+const legalOk = () => { try { return localStorage.getItem(LEGAL_KEY) === '1'; } catch { return false; } };
+function syncLegal(){ $('lok').disabled = !($('l1').checked && $('l2').checked); }
+$('l1').onchange = $('l2').onchange = syncLegal;
+$('lok').onclick = () => { try { localStorage.setItem(LEGAL_KEY, '1'); } catch {} $('legal').classList.remove('on'); bootAuth(); };
+
+/* ---------- hesap: giriş / kayıt ---------- */
+let mode = 'login';
+function setMode(m){
+  mode = m; const reg = m === 'register';
+  $('tl').setAttribute('aria-selected', !reg); $('tr').setAttribute('aria-selected', reg);
+  $('fe').hidden = !reg; $('fp2').hidden = !reg;
+  $('ap').autocomplete = reg ? 'new-password' : 'current-password';
+  $('asub').textContent = reg ? 'KAYIT OL' : 'GİRİŞ YAP'; $('aerr').textContent = '';
+}
+$('tl').onclick = () => setMode('login'); $('tr').onclick = () => setMode('register');
+function showAuth(){ $('auth').classList.add('on'); setTimeout(() => $('au').focus(), 50); }
+function setUser(u){
+  user = u; $('uname').textContent = u; $('uname2').textContent = u; $('av').textContent = (u[0] || '?').toUpperCase();
+  $('auth').classList.remove('on'); $('ap').value = ''; $('ap2').value = '';
+}
+async function submitAuth(){
+  const username = $('au').value.trim(), password = $('ap').value, err = t => { $('aerr').textContent = t; };
+  err('');
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(username)) return err('Kullanıcı adı 3-16 karakter olmalı (harf, rakam, _).');
+  if (password.length < 8) return err('Şifre en az 8 karakter olmalı.');
+  let email = '';
+  if (mode === 'register') {
+    email = $('ae').value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err('Geçerli bir e-posta gir.');
+    if (password !== $('ap2').value) return err('Şifreler aynı değil.');
+  }
+  $('asub').disabled = true; $('asub').textContent = 'BEKLE…';
+  try {
+    const u = mode === 'register' ? await invoke('auth_register', { username, email, password }) : await invoke('auth_login', { username, password });
+    setUser(u.username);
+  } catch (e) { err(String(e)); }
+  $('asub').disabled = false; setMode(mode);
+}
+$('asub').onclick = submitAuth;
+['au','ae','ap','ap2'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); }));
+async function doLogout(){ try { await invoke('auth_logout'); } catch {} user = null; setMode('login'); showAuth(); }
+$('logout').onclick = $('logout2').onclick = doLogout;
+async function bootAuth(){
+  $('retry').hidden = true; $('aerr').textContent = '';
+  try { const u = await invoke('auth_restore'); if (u) setUser(u.username); else showAuth(); }
+  catch (e) { showAuth(); $('aerr').textContent = String(e); $('retry').hidden = false; }
+}
+$('retry').onclick = bootAuth;
+
 /* ---------- oyna ---------- */
 const go = $('go'), bar = $('bar'), fill = $('fill'), msg = $('msg');
 function setErr(t){ msg.className = 'msg' + (t ? ' err' : ''); msg.textContent = t || ''; }
 function setBusy(b){ busy = b; go.disabled = b; if(!b){ bar.style.display='none'; bar.classList.remove('indet'); } }
-function setReady(r){ ready = r; go.textContent = r ? 'OYNA' : 'KUR'; go.disabled = false; }
+function setReady(r){ ready = r; go.textContent = playing ? 'OYNUYOR…' : (r ? 'OYNA' : 'KUR'); go.disabled = playing; }
 
 listen('progress', ({ payload: p }) => {
   const i = STEPS.indexOf(p.stage); bar.style.display = 'block';
@@ -201,22 +321,28 @@ listen('progress', ({ payload: p }) => {
   msg.textContent = (i >= 0 ? `Adım ${i + 1}/${STEPS.length} · ` : '') + (LABEL[p.stage] || p.msg) + (p.total > 1 && p.stage !== 'client' ? ` (${p.done}/${p.total})` : '') + (p.stage==='prepare' && p.msg ? ' — ' + p.msg.slice(0,60) : '');
 });
 
+listen('game-exit', ({ payload: g }) => {
+  playing = false; setReady(ready);
+  if ((g.code !== null && g.code !== 0) || g.secs < 10) setErr(`Oyun beklenmedik şekilde kapandı (kod: ${g.code ?? '?'}, ${g.secs} sn).\n${g.tail || 'Ayrıntı için Ayarlar → Oyun konsolunu göster.'}`);
+  else { setErr(''); msg.textContent = 'Oyun kapatıldı.'; }
+});
+
 go.addEventListener('click', async () => {
-  if (busy) return; setErr('');
-  const name = $('nick').value.trim();
-  try { localStorage.setItem('nick', name); } catch {}
+  if (busy || playing) return; setErr('');
   if (!ready) {
     setBusy(true); go.textContent = 'KURULUYOR…';
     try { await invoke('setup'); msg.textContent = 'Kurulum tamam. İyi oyunlar!'; setReady(true); } catch (e) { setErr(String(e)); setReady(false); }
     setBusy(false); return;
   }
-  if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) { setErr('Oyuncu adı 3-16 karakter olmalı (harf, rakam, _).'); $('nick').focus(); return; }
+  if (!user) { showAuth(); return; }
   const [w, h] = S.res.split('x').map(Number);
+  go.disabled = true; go.textContent = 'DOĞRULANIYOR…';
   try {
-    await invoke('play', { name, opts: { fullscreen: S.fs, renderDistance: S.rd, width: w, height: h, autoJoin: S.aj } });
+    await invoke('play', { opts: { fullscreen: S.fs, renderDistance: S.rd, width: w, height: h, autoJoin: S.aj, showConsole: S.sc } });
+    playing = true; setReady(ready);
     msg.textContent = S.aj ? `${server} sunucusuna bağlanılıyor…` : 'Oyun açılıyor…';
-    if (S.cl) setTimeout(() => invoke('quit'), 2500);
-  } catch (e) { setErr(String(e)); }
+    if (S.cl) setTimeout(() => invoke('minimize').catch(()=>{}), 1500);
+  } catch (e) { setErr(String(e)); setReady(ready); }
 });
 
 /* ---------- sunucu + haberler ---------- */
@@ -236,7 +362,9 @@ async function loadNews(){
 (async () => {
   try { const st = await invoke('status'); server = st.server; setReady(st.ready); } catch (e) { setErr(String(e)); setReady(false); }
   try { const a = await invoke('about'); $('ver').textContent = 'v' + a.version; $('path').textContent = a.path; } catch {}
+  invoke('rpc_enable', { on: S.dc }).catch(()=>{});
   refreshServer(); setInterval(refreshServer, 30000); loadNews();
+  if (!legalOk()) $('legal').classList.add('on'); else bootAuth();
 })();
 </script>
 </body>
