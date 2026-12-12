@@ -12,16 +12,16 @@ use std::{
 use tauri::{AppHandle, Emitter, Manager, State};
 
 // ===== BURAYI KENDİNE GÖRE DEĞİŞTİR =====
-const SERVER: &str = "play.bigshotmc.net"; // oyun sunucusu adresi
+const SERVER: &str = "bigshotmc.com"; // oyun sunucusu adresi
 // Hesap sistemi (kayıt/giriş). API hazır olana kadar false: oyuncu sadece nick yazıp oynar.
 // API hazır olunca true yap; sözleşme için API_SPEC.md'ye bak.
 const ACCOUNTS: bool = false;
 const API_BASE: &str = "https://api.nta.llc"; // kayıt/giriş API'si (HTTPS zorunlu)
-const SITE: &str = "bigshotmc.net"; // Discord'da ikinci satırda görünür
+const SITE: &str = "bigshotmc.com"; // Discord'da ikinci satırda görünür
 const PLAYING_TEXT: &str = "BigShotMC Sunucusunda oynuyor!"; // Discord'da üçüncü satır
 // Discord Developer Portal'dan oluşturduğun uygulamanın "Application ID" değeri.
 // Boş bırakırsan Discord durumu kapalı olur. Rehber: README.md → "Discord durumu"
-const DISCORD_APP_ID: &str = "";
+const DISCORD_APP_ID: &str = "1581354569705984184";
 // Haberler: GitHub'daki news.json dosyasından okunur.
 const NEWS_URL: &str = "https://raw.githubusercontent.com/royalityvalorant-web/bigshotmc-launcher/main/news.json";
 // =========================================
